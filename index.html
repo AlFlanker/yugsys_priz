@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ПРИЗ-002</title>
+<style>
+:root{--bg:#f5f7fa;--fg:#111;--prim:#004b8d;--sec:#e0ecf8;--t:150ms}
+*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100vh;font:15px/1.4 Inter,system-ui,Arial,sans-serif;color:var(--fg);background:var(--bg)}header,footer{background:var(--prim);color:#fff;padding:.5rem 1rem}header{font-weight:600}footer{font-size:.9rem;text-align:center}a{color:#fff;text-decoration:none}
+main{flex:1;display:flex;min-height:0}
+nav{background:var(--sec);min-width:10rem;padding:.5rem}nav ul{list-style:none;margin:0;padding:0}nav li{margin-bottom:.3rem}nav button{width:100%;background:none;border:0;padding:.4rem;text-align:left;font:inherit;color:inherit;border-radius:4px;cursor:pointer;transition:background var(--t)}nav button:focus-visible{outline:2px solid var(--prim)}nav button.active{background:var(--prim);color:#fff}
+nav .sub{margin-left:.5rem;font-size:.85rem;color:#555}nav .sub li{padding:.2rem 0}
+section{flex:1;padding:.5rem 1rem;overflow:auto}
+[hidden]{display:none}
+table{width:100%;border-collapse:collapse;margin-bottom:1rem;font-variant-numeric:tabular-nums}th,td{border:1px solid #ccc;padding:.2rem .4rem;text-align:left}th{background:var(--sec)}
+button.action{background:var(--prim);color:#fff;border:0;padding:.4rem .7rem;margin:.3rem 0;border-radius:4px;cursor:pointer;transition:background var(--t)}button.action:hover{background:#003b73}button.action:focus-visible{outline:2px solid #000}input[type=file]{margin:.3rem 0}
+.loading{color:#777}
+.error{color:#b00}
+@media(max-width:600px){main{flex-direction:column}nav{min-width:100%;display:flex;overflow-x:auto}nav ul{display:flex}nav li{margin-right:.3rem}nav .sub{display:none}}
+</style>
+</head>
+<body>
+<header>ПРИЗ-002</header>
+<main>
+<nav aria-label="Меню">
+<ul role="tablist">
+<li><button role="tab" aria-selected="true" aria-controls="tab-state" class="tab-btn active">Состояние</button><ul class="sub"><li>Датчики</li><li>Сети</li></ul></li>
+<li><button role="tab" aria-controls="tab-ch" class="tab-btn">Каналы</button><ul class="sub"><li>ТС</li><li>ТИ</li><li>ТИИ</li></ul></li>
+<li><button role="tab" aria-controls="tab-sys" class="tab-btn">Система</button><ul class="sub"><li>Обслуживание</li><li>Логи</li></ul></li>
+</ul>
+</nav>
+<section id="tab-state" role="tabpanel"><p class="loading">Загрузка...</p><table hidden><tbody></tbody></table><p class="error" hidden></p></section>
+<section id="tab-ch" role="tabpanel" hidden>
+<div class="tables"><h2>ТС</h2><table><thead><tr><th>Индекс</th><th>Значение</th><th>Качество</th><th>Метка времени</th></tr></thead><tbody></tbody></table><h2>ТИТ</h2><table><thead><tr><th>Индекс</th><th>Значение</th><th>Качество</th><th>Метка времени</th></tr></thead><tbody></tbody></table><h2>ТИИ</h2><table><thead><tr><th>Индекс</th><th>Значение</th><th>Качество</th><th>Метка времени</th></tr></thead><tbody></tbody></table></div><p class="loading" hidden>Загрузка...</p><p class="error" hidden></p></section>
+<section id="tab-sys" role="tabpanel" hidden>
+<div><button class="action" data-cmd="save">Сохранить параметры в ПЗУ</button><button class="action" data-cmd="reset">Перезапустить</button><div><input type="file" id="fw" accept=".hex"><button class="action" id="fwBtn">Обновить РПО</button></div><p class="loading" hidden>Загрузка...</p><p class="error" hidden></p><p class="msg" hidden></p></div>
+</section>
+</main>
+<footer><span>АО Юг-Система плюс</span> · <a href="https://yugsys.ru" target="_blank" rel="noopener">yugsys.ru</a></footer>
+<script>(function(){"use strict";const $=q=>document.querySelector(q),$$=q=>document.querySelectorAll(q);const tabs=$$('.tab-btn');let timer=null,active='tab-state';function fetchJSON(u,o){if(u.startsWith('state'))return fetchStateMock();if(u.startsWith('signal'))return fetchSignalMock();if(u.startsWith('system')){const cmd=new URL('http://x/'+u).searchParams.get('cmd');return fetchSystemCmdMock(cmd);}return Promise.reject('unknown');}function fetchStateMock(){return new Promise((res,rej)=>{setTimeout(()=>Math.random()<.1?rej('net'):res({"Устройство":"PRIZ-002","Версия РПО":"1.0","Системное время":new Date().toLocaleString()}),300)})}function fetchSignalMock(){const rand=()=>({"Индекс":~~(Math.random()*10),"Значение":(Math.random()*100).toFixed(1),"Качество":"ok","Метка времени":new Date().toLocaleTimeString()});return new Promise((res,rej)=>{setTimeout(()=>Math.random()<.1?rej('net'):res({"ТС":Array.from({length:3},rand),"ТИТ":Array.from({length:3},rand),"ТИИ":Array.from({length:3},rand)}),300)})}function fetchSystemCmdMock(c){return new Promise(res=>setTimeout(()=>res({ok:true,message:c+' ok'}),300))}function uploadHexMock(f){return new Promise((res,rej)=>{setTimeout(()=>f?res({ok:true,message:f.name+' ok'}):rej('nofile'),300)})}
+function show(tab){if(active===tab)return;clearInterval(timer);$('#'+active).hidden=true;tabs.forEach(b=>b.classList.remove('active'));const btn=[...tabs].find(b=>b.getAttribute('aria-controls')===tab);btn.classList.add('active');btn.setAttribute('aria-selected','true');active=tab;$('#'+tab).hidden=false;start();}
+function start(){if(active==='tab-state'){updateState();timer=setInterval(updateState,1e4);}else if(active==='tab-ch'){updateSignals();timer=setInterval(updateSignals,1e3);} }
+function updateState(){const s=$('#tab-state');const tbl=s.querySelector('table');const body=tbl.tBodies[0];s.querySelector('.loading').hidden=false;s.querySelector('.error').hidden=true;fetchJSON('state.json').then(d=>{const frag=document.createDocumentFragment();Object.entries(d).forEach(([k,v])=>{let tr=document.createElement('tr');let th=document.createElement('th');th.textContent=k;let td=document.createElement('td');td.textContent=v;tr.append(th,td);frag.append(tr);});body.innerHTML='';body.append(frag);tbl.hidden=false;s.querySelector('.loading').hidden=true;}).catch(e=>{s.querySelector('.error').textContent='Ошибка';s.querySelector('.error').hidden=false;s.querySelector('.loading').hidden=true;console.error(e);});}
+function fillRows(tbody,rows){const frag=document.createDocumentFragment();rows.forEach(r=>{let tr=document.createElement('tr');['Индекс','Значение','Качество','Метка времени'].forEach(k=>{let td=document.createElement('td');td.textContent=r[k];tr.append(td);});frag.append(tr);});tbody.innerHTML='';tbody.append(frag);}
+function updateSignals(){const s=$('#tab-ch');s.querySelector('.loading').hidden=false;s.querySelector('.error').hidden=true;fetchJSON('signal.json').then(d=>{['ТС','ТИТ','ТИИ'].forEach((k,i)=>{const tbody=s.querySelectorAll('tbody')[i];fillRows(tbody,d[k]);});s.querySelector('.loading').hidden=true;}).catch(e=>{s.querySelector('.error').textContent='Ошибка';s.querySelector('.error').hidden=false;s.querySelector('.loading').hidden=true;console.error(e);});}
+function sysAction(cmd){const s=$('#tab-sys');s.querySelector('.loading').hidden=false;s.querySelector('.msg').hidden=true;fetchJSON('system.json?cmd='+cmd).then(r=>{s.querySelector('.msg').textContent=r.message;s.querySelector('.msg').hidden=false;}).catch(e=>{s.querySelector('.error').textContent='Ошибка';s.querySelector('.error').hidden=false;console.error(e);}).finally(()=>s.querySelector('.loading').hidden=true);}function upload(){const f=$('#fw').files[0];const s=$('#tab-sys');s.querySelector('.loading').hidden=false;uploadHexMock(f).then(r=>{s.querySelector('.msg').textContent=r.message;s.querySelector('.msg').hidden=false;}).catch(e=>{s.querySelector('.error').textContent='Ошибка';s.querySelector('.error').hidden=false;console.error(e);}).finally(()=>s.querySelector('.loading').hidden=true);}
+tabs.forEach(b=>b.addEventListener('click',e=>{e.preventDefault();show(b.getAttribute('aria-controls'));},{passive:true}));$('#tab-sys').querySelectorAll('button.action[data-cmd]').forEach(b=>b.addEventListener('click',()=>sysAction(b.dataset.cmd),{passive:true}));$('#fwBtn').addEventListener('click',upload,{passive:true});start();})();</script>
+</body>
+</html>
